@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Speed-to-lead automation demo</title>
+<meta name="claude:search" content="A working demo of a lead follow-up automation for a fictional beauty school's enrollment inquiries. Submit an inquiry and watch it get scored, answered by text in seconds, assigned to an admissions rep, logged to the CRM and put on a follow-up schedule. Looks like an operations console with a form, a step-by-step pipeline and a lead table. Also called speed-to-lead, lead routing, CRM automation or enrollment funnel portfolio piece.">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b0d12);--alt:light-dark(#f1f3f8,#141824);--ink:light-dark(#0b0d12,#eef1f7);--mute:light-dark(#4a5163,#9aa3b8);--line:light-dark(#d5d9e3,#262c3b);--blue:#2340ff;--blue2:light-dark(#2340ff,#6b7bff);--hot:#ffd60a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0;border-radius:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Archivo,Inter,sans-serif;line-height:1.05;margin:0;letter-spacing:-.01em}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+button,input,select,textarea{font:inherit;font-size:16px}
+:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{background:var(--blue);color:#fff;padding:40px 0 36px}
+.top h1{font-size:clamp(32px,5vw,52px);font-weight:800;max-width:820px;margin-bottom:14px}
+.top p{max-width:640px;margin:0 0 22px;color:#dfe3ff;font-size:17px}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:2px solid #fff}
+@media(max-width:700px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.kpi{padding:14px 16px 0 0}
+.kpi b{display:block;font-family:Archivo,sans-serif;font-size:clamp(28px,4vw,40px);font-weight:800}
+.kpi span{font-size:14px;color:#dfe3ff}
+.note{font-size:13px;color:#c3caff;margin-top:14px}
+</style>
+<header class="top">
+ <div class="wrap">
+  <h1>Every enrollment inquiry gets a text back in under a minute</h1>
+  <p>A prospective student fills out the form. The automation scores the lead, texts them right away, assigns an admissions rep, logs it in the CRM and sets up the follow-ups. Submit one below and watch it run.</p>
+  <div class="kpis">
+   <div class="kpi"><b id="k1">0</b><span>Inquiries today</span></div>
+   <div class="kpi"><b id="k2">–</b><span>Avg. time to first text</span></div>
+   <div class="kpi"><b id="k3">0</b><span>Hot leads</span></div>
+   <div class="kpi"><b id="k4">0</b><span>Follow-ups scheduled</span></div>
+  </div>
+  <div class="note">Demo for Luxe Lash Institute, a fictional beauty school. Names, numbers and leads are sample content.</div>
+ </div>
+</header>
+
+<style>
+.main{padding:36px 0;display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);gap:32px}
+@media(max-width:900px){.main{grid-template-columns:minmax(0,1fr)}}
+.panel{border:2px solid var(--ink);background:var(--bg)}
+.ph{background:var(--ink);color:var(--bg);padding:10px 14px;font-family:Archivo,sans-serif;font-weight:700;display:flex;justify-content:space-between;gap:8px}
+.ph small{font-family:Inter,sans-serif;font-weight:500;opacity:.8}
+form.lf{padding:16px;display:grid;gap:12px}
+form.lf label{display:grid;gap:4px;font-size:14px;font-weight:600}
+form.lf input,form.lf select,form.lf textarea{padding:10px 12px;border:1px solid var(--line);background:var(--alt);color:var(--ink);min-height:44px}
+form.lf textarea{min-height:84px;resize:vertical}
+.row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.go{background:var(--blue);color:#fff;border:0;min-height:48px;font-weight:700;font-family:Archivo,sans-serif;font-size:17px;cursor:pointer}
+.go:disabled{opacity:.6;cursor:wait}
+.alt{background:none;border:1px solid var(--line);color:var(--ink);min-height:40px;cursor:pointer;padding:0 12px;font-size:14px}
+.presets{display:flex;flex-wrap:wrap;gap:8px;padding:0 16px 16px}
+</style>
+<main class="wrap main">
+ <section class="panel" aria-label="Inquiry form">
+  <div class="ph">Enrollment inquiry form <small>what the student sees</small></div>
+  <form class="lf" id="lf">
+   <div class="row2">
+    <label>First name<input id="fn" required></label>
+    <label>Mobile<input id="ph" inputmode="tel" required></label>
+   </div>
+   <label>Program
+    <select id="pg">
+     <option>Classic Lash Certification ($1,200, 2 days)</option>
+     <option>Volume Lash Masterclass ($1,600, 2 days)</option>
+     <option>Brow Lamination &amp; Tint ($650, 1 day)</option>
+     <option>Not sure yet</option>
+    </select>
+   </label>
+   <div class="row2">
+    <label>When do you want to start?
+     <select id="wh"><option>Next class (Jan 17)</option><option>Within 3 months</option><option>Just exploring</option></select>
+    </label>
+    <label>Already licensed?
+     <select id="lic"><option>Yes, cosmetology or esthetics</option><option>In school now</option><option>No</option></select>
+    </label>
+   </div>
+   <label>Anything else?<textarea id="ms"></textarea></label>
+   <button class="go" id="go">Submit inquiry</button>
+  </form>
+  <div class="presets"><span style="font-size:14px;color:var(--mute);align-self:center">Try a sample:</span></div>
+ </section>
+
+ <style>
+ .flow{list-style:none;margin:0;padding:8px 16px 16px}
+ .flow li{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:12px;padding:12px 0;border-bottom:1px solid var(--line);align-items:start;opacity:.35;transition:opacity .25s}
+ .flow li.on{opacity:1}
+ .flow li:last-child{border-bottom:0}
+ .dot{width:28px;height:28px;border:2px solid var(--ink);display:grid;place-items:center;font-weight:700;font-size:13px}
+ .flow li.on .dot{background:var(--blue);border-color:var(--blue);color:#fff}
+ .flow b{display:block}
+ .flow .d{color:var(--mute);font-size:15px;white-space:pre-wrap;overflow-wrap:anywhere}
+ .t{font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums}
+ .sms{margin-top:8px;background:var(--alt);border-left:4px solid var(--blue);padding:10px 12px;color:var(--ink);font-size:15px}
+ .score{display:inline-block;margin-top:6px;font-weight:700;font-size:14px;padding:2px 8px;border:2px solid var(--ink)}
+ .score.hot{background:var(--hot);border-color:var(--hot);color:#0b0d12}
+ .mode{padding:0 16px 12px;font-size:13px;color:var(--mute)}
+ </style>
+ <section class="panel" aria-label="Automation run">
+  <div class="ph">Automation run <small id="clock">waiting for an inquiry</small></div>
+  <ol class="flow" id="flow"></ol>
+  <div class="mode" id="mode">Rules mode: scoring by program, timing and license status.</div>
+ </section>
+</main>
+
+<style>
+.crm{padding:0 0 40px}
+.crm h2{font-size:clamp(26px,3vw,36px);margin-bottom:6px}
+.crm p.sub{color:var(--mute);margin:0 0 16px;max-width:680px}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:13px;color:var(--mute);font-weight:600;border-bottom:2px solid var(--ink)}
+tr.new td{background:color-mix(in srgb,var(--hot) 22%,transparent)}
+td .score{margin:0}
+</style>
+<section class="crm">
+ <div class="wrap">
+  <h2>CRM: enrollment leads</h2>
+  <p class="sub">Every inquiry lands here with its score, owner, first-text time and next step. In a real build this is Salesforce, HubSpot, GoHighLevel or a Google Sheet, and the texts go out through Twilio or the CRM's own SMS.</p>
+  <div class="scroll"><table class="stack"><thead><tr><th>Lead</th><th>Program</th><th>Score</th><th>Owner</th><th>First text</th><th>Next step</th></tr></thead><tbody id="tb"></tbody></table></div>
+ </div>
+</section>
+
+<style>
+.how{background:var(--alt);padding:40px 0}
+.how h2{font-size:clamp(26px,3vw,36px);margin-bottom:18px}
+.cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px}
+@media(max-width:800px){.cols{grid-template-columns:minmax(0,1fr)}}
+.cols div{border-top:4px solid var(--blue);padding-top:12px}
+.cols b{display:block;font-family:Archivo,sans-serif;font-size:19px;margin-bottom:4px}
+.cols p{margin:0;color:var(--mute);font-size:15px}
+footer{padding:22px 0;font-size:15px;color:var(--mute);border-top:1px solid var(--line)}
+footer b{color:var(--ink)}
+</style>
+<section class="how">
+ <div class="wrap">
+  <h2>Why schools and studios buy this</h2>
+  <div class="cols">
+   <div><b>Speed wins the student</b><p>The first school to reply usually gets the call back. A text in under a minute beats a callback tomorrow.</p></div>
+   <div><b>No lead falls through</b><p>Every inquiry has an owner, a task and a dated follow-up plan, so nothing sits in an inbox.</p></div>
+   <div><b>Owners see what works</b><p>Source, score and outcome on every lead show which ads and programs actually fill seats.</p></div>
+  </div>
+  <div class="cols" style="margin-top:24px">
+   <div><b>Stack</b><p>Web form → Zapier or n8n → AI scoring → Twilio SMS → CRM record, task and sequence → owner alert.</p></div>
+   <div><b>Typical build</b><p>1–2 weeks, including the copy for each text, routing rules, testing on real inquiries and a handoff guide.</p></div>
+   <div><b>Works for</b><p>Beauty and trade schools, med spas, salons, clinics, coaching programs, any business that lives on inquiries.</p></div>
+  </div>
+ </div>
+</section>
+<footer><div class="wrap"><b>Built by Nicky P.</b> · AI automation and product engineer. I build lead capture, routing and CRM automations for service businesses.</div></footer>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const REPS=['Tasha (Admissions)','Marco (Admissions)'];let rr=0;
+const PRESETS=[
+ {fn:'Aaliyah',ph:'(347) 555-0198',pg:0,wh:0,lic:0,ms:'Licensed esthetician, want to add lashes before the holidays. Do you do payment plans?'},
+ {fn:'Jordan',ph:'(718) 555-0123',pg:3,wh:2,lic:2,ms:'just curious how much it costs'},
+ {fn:'Priya',ph:'(929) 555-0170',pg:1,wh:1,lic:0,ms:'I already do classic sets, want volume. Weekends only.'}
+];
+const leads=[];let ai=null,running=false,times=[];
+const presetBox=document.querySelector('.presets');
+PRESETS.forEach(p=>{const b=document.createElement('button');b.type='button';b.className='alt';b.textContent=p.fn;b.onclick=()=>fill(p);presetBox.append(b)});
+function fill(p){$('#fn').value=p.fn;$('#ph').value=p.ph;$('#pg').selectedIndex=p.pg;$('#wh').selectedIndex=p.wh;$('#lic').selectedIndex=p.lic;$('#ms').value=p.ms}
+
+const STEPS=['Inquiry received','AI qualifies the lead','Instant text to the student','Assign an admissions rep','Create CRM record and task','Schedule follow-ups','Alert the owner'];
+function drawFlow(){const f=$('#flow');f.textContent='';STEPS.forEach((s,i)=>{const li=document.createElement('li');li.innerHTML='<div class="dot"></div><div><b></b><div class="d"></div></div><div class="t"></div>';li.querySelector('.dot').textContent=i+1;li.querySelector('b').textContent=s;f.append(li)})}
+function step(i,detail,t,extra){const li=$('#flow').children[i];li.classList.add('on');li.querySelector('.d').textContent=detail||'';li.querySelector('.t').textContent=t||'';if(extra)li.querySelector('.d').parentNode.append(extra)}
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+
+function rules(L){
+ let s=30;const why=[];
+ if(L.wh.startsWith('Next')){s+=30;why.push('wants the next class')}else if(L.wh.startsWith('Within')){s+=15;why.push('starting within 3 months')}else why.push('just exploring');
+ if(L.lic.startsWith('Yes')){s+=20;why.push('already licensed')}else if(L.lic.startsWith('In school')){s+=10;why.push('in school now')}else why.push('not licensed yet');
+ if(!L.pg.startsWith('Not sure')){s+=10;why.push('picked a program')}
+ if(/payment|plan|deposit|enroll|sign up|register/i.test(L.ms)){s+=10;why.push('asked about paying or enrolling')}
+ s=Math.min(s,98);
+ const temp=s>=75?'hot':s>=50?'warm':'cold';
+ const prog=L.pg.split(' (')[0];
+ const sms=temp==='hot'
+  ?`Hi ${L.fn}, it's Luxe Lash Institute! Thanks for asking about ${prog}. The Jan 17 class has seats left and payment plans are available. Want me to hold a spot? Reply YES and ${L.rep.split(' ')[0]} will call you today.`
+  :temp==='warm'
+  ?`Hi ${L.fn}, it's Luxe Lash Institute! Thanks for your interest in ${prog}. Want our class dates and payment plan options? Reply YES and I'll send them over.`
+  :`Hi ${L.fn}, it's Luxe Lash Institute! Thanks for reaching out. Here's what our programs cost and what you'll learn. Reply with any question, we're happy to help.`;
+ return {score:s,temp,why:why.join(', '),sms};
+}
+async function qualify(L){
+ if(ai){
+  try{
+   const prompt=`You qualify enrollment leads for Luxe Lash Institute, a beauty school (fictional demo). Programs: Classic Lash Certification $1,200 (2 days, next class Jan 17), Volume Lash Masterclass $1,600, Brow Lamination & Tint $650. Payment plans available.
+Lead: name ${L.fn}; program ${L.pg}; start ${L.wh}; licensed ${L.lic}; message "${L.ms}". Assigned rep: ${L.rep}.
+Return JSON only: {"score":0-100,"temp":"hot"|"warm"|"cold","why":"one short phrase list","sms":"a friendly first text under 300 characters from the school, using their first name, answering anything they asked if the info above covers it, ending with one clear next step. No emojis."}`;
+   const v=await ai.json(prompt,{modelTier:'quick',cache:false});
+   if(v&&typeof v.score==='number'&&v.sms)return {score:Math.round(v.score),temp:v.temp||'warm',why:String(v.why||''),sms:String(v.sms)};
+  }catch(e){if(e&&e.code==='not_granted'){ai=null;$('#mode').textContent='Rules mode: scoring by program, timing and license status.'}}
+ }
+ return rules(L);
+}
+
+function plan(temp){return temp==='hot'?['Rep call within 1 hour','Day 1: seat-hold reminder text','Day 3: payment plan email','Day 6: "last seats" text']:temp==='warm'?['Day 1: class dates + payment plans email','Day 3: student results text','Day 7: rep check-in call','Day 14: next-class reminder']:['Day 2: program guide email','Day 10: student story email','Day 30: new class dates']}
+
+async function run(L){
+ running=true;$('#go').disabled=true;drawFlow();
+ const t0=performance.now();const ts=()=>'+'+((performance.now()-t0)/1000).toFixed(1)+'s';
+ $('#clock').textContent='running…';
+ step(0,`${L.fn} · ${L.ph}\n${L.pg}\n${L.wh} · ${L.lic}`,ts());await wait(500);
+ L.rep=REPS[rr++%REPS.length];
+ const q=await qualify(L);Object.assign(L,q);
+ const sc=document.createElement('span');sc.className='score'+(q.temp==='hot'?' hot':'');sc.textContent=q.score+' · '+q.temp;
+ step(1,q.why,ts(),sc);await wait(450);
+ const sm=document.createElement('div');sm.className='sms';sm.textContent=q.sms;
+ const firstText=(performance.now()-t0)/1000;L.first=Math.max(firstText,0.8);times.push(L.first);
+ step(2,'Sent by SMS to '+L.ph,ts(),sm);await wait(450);
+ step(3,L.rep+' (round robin)'+(q.temp==='hot'?'\nFlagged for a call within the hour':''),ts());await wait(400);
+ L.next=plan(q.temp)[0];
+ step(4,'Lead record: source Website, status New, owner '+L.rep.split(' ')[0]+'\nTask: '+L.next,ts());await wait(400);
+ const p=plan(q.temp);L.fu=p.length;
+ step(5,p.join('\n'),ts());await wait(400);
+ step(6,q.temp==='hot'?'Text to the owner: "Hot lead: '+L.fn+', '+L.pg.split(' (')[0]+'. '+L.rep.split(' ')[0]+' is calling."':'Added to the daily lead digest email',ts());
+ $('#clock').textContent='done in '+((performance.now()-t0)/1000).toFixed(1)+'s';
+ leads.unshift(L);render(true);running=false;$('#go').disabled=false;
+}
+
+function render(fresh){
+ const tb=$('#tb');tb.textContent='';
+ leads.forEach((l,i)=>{
+  const tr=document.createElement('tr');if(fresh&&i===0)tr.className='new';
+  const cells=[l.fn+'\n'+l.ph,l.pg.split(' (')[0],null,l.rep,l.first.toFixed(1)+' s',l.next];
+  cells.forEach((c,j)=>{const td=document.createElement('td');if(j===2){const s=document.createElement('span');s.className='score'+(l.temp==='hot'?' hot':'');s.textContent=l.score+' · '+l.temp;td.append(s)}else{td.textContent=c;td.style.whiteSpace='pre-line'}tr.append(td)});
+  tb.append(tr)
+ });
+ $('#k1').textContent=leads.length;
+ $('#k2').textContent=times.length?(times.reduce((a,b)=>a+b,0)/times.length).toFixed(1)+' s':'–';
+ $('#k3').textContent=leads.filter(l=>l.temp==='hot').length;
+ $('#k4').textContent=leads.reduce((a,l)=>a+(l.fu||0),0);
+}
+
+$('#lf').addEventListener('submit',e=>{e.preventDefault();if(running)return;run({fn:$('#fn').value.trim(),ph:$('#ph').value.trim(),pg:$('#pg').value,wh:$('#wh').value,lic:$('#lic').value,ms:$('#ms').value.trim()})});
+
+// seed with two earlier leads so the console opens mid-use
+[[PRESETS[1],0],[PRESETS[2],0]].forEach(([p])=>{const L={fn:p.fn,ph:p.ph,pg:$('#pg').options[p.pg].value,wh:$('#wh').options[p.wh].value,lic:$('#lic').options[p.lic].value,ms:p.ms};L.rep=REPS[rr++%REPS.length];Object.assign(L,rules(L));L.first=p.fn==='Jordan'?1.4:1.1;times.push(L.first);L.next=plan(L.temp)[0];L.fu=plan(L.temp).length;leads.push(L)});
+render(false);drawFlow();fill(PRESETS[0]);
+(async()=>{try{const c=window.claude&&await window.claude.use('sample');if(c){ai=c;$('#mode').textContent='AI mode: the model scores the lead and writes the first text.'}}catch(e){}})();
+}
+</script>
+</body>
+</html>
